@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>復習FORGE — 図面とネジを3Dで叩き込む</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#070a10;color:#eaf2ff;
+  font-family:"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic UI",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased}
+#app{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;
+  background:radial-gradient(circle at 50% 0%,#11203a 0%,#070a10 55%)}
+.screen{display:none;flex:1;flex-direction:column;padding:20px 18px 28px}
+.screen.active{display:flex}
+.brand{font-size:30px;font-weight:700;letter-spacing:1px;margin:0;line-height:1.05}
+.brand b{color:#4fd1ff}
+.tag{font-size:12px;color:#5d6b86;letter-spacing:.5px;margin-top:6px}
+
+#start{justify-content:center;align-items:center;text-align:center;gap:6px}
+.hero{margin:22px 0 6px;filter:drop-shadow(0 0 24px #1d6fa055)}
+.best{display:flex;gap:10px;margin:14px 0 6px}
+.best .b{background:#0f1726;border:1px solid #223150;border-radius:12px;padding:10px 16px;min-width:80px}
+.best .b .l{font-size:10px;color:#5d6b86;letter-spacing:1px}
+.best .b .v{font-size:22px;font-weight:700;color:#4fd1ff;margin-top:2px}
+.btn{appearance:none;border:none;cursor:pointer;font-family:inherit;font-weight:600;
+  border-radius:14px;padding:15px 30px;font-size:16px;letter-spacing:1px;
+  background:linear-gradient(135deg,#2bb3ff,#4fd1ff);color:#031018;
+  box-shadow:0 8px 26px #1d6fa055;transition:transform .12s,box-shadow .12s}
+.btn:active{transform:scale(.96)}
+.btn.ghost{background:#0f1726;color:#9fb4d6;border:1px solid #223150;box-shadow:none}
+.btn.sm{padding:10px 18px;font-size:13px;border-radius:10px}
+.hint{font-size:11px;color:#3f4a63;margin-top:14px;max-width:320px;line-height:1.7}
+
+/* mode select */
+.modes{display:flex;flex-direction:column;gap:9px;width:100%;max-width:320px;margin:16px 0 6px}
+.mode-btn{display:flex;align-items:center;gap:10px;cursor:pointer;text-align:left;
+  background:#0f1726;border:1px solid #223150;border-radius:12px;padding:13px 15px;
+  font-size:14px;color:#bcccea;font-family:inherit;transition:border-color .15s,background .15s;width:100%}
+.mode-btn:hover{border-color:#4fd1ff}
+.mode-btn:active{transform:scale(.98)}
+.mode-btn .ic{font-size:20px;width:28px;text-align:center}
+.mode-btn .ct{font-size:11px;color:#5d6b86;margin-top:2px}
+.mode-btn strong{color:#eaf2ff}
+.stats-row{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap;justify-content:center}
+.stat{background:#0f1726;border:1px solid #223150;border-radius:8px;padding:6px 12px;font-size:11px;color:#5d6b86}
+.stat b{color:#4fd1ff;font-weight:700}
+
+/* quiz */
+.topbar{display:flex;align-items:center;gap:6px;margin-bottom:14px}
+.dots{display:flex;gap:5px;flex-wrap:wrap}
+.dot{width:20px;height:5px;border-radius:3px;background:#1b2740;transition:background .3s}
+.dot.on{background:#4fd1ff}.dot.hit{background:#4fe39b}.dot.miss{background:#ff6b6b}
+.streak{margin-left:auto;font-size:12px;color:#ffb454;font-weight:600;white-space:nowrap}
+.scorechip{font-size:12px;color:#9fb4d6;background:#0f1726;border:1px solid #223150;
+  border-radius:20px;padding:4px 11px;white-space:nowrap}
+
+.stage{position:relative;height:236px;border-radius:18px;overflow:hidden;
+  background:radial-gradient(circle at 50% 40%,#13233f 0%,#0b0e14 72%);
+  border:1px solid #1d2433;margin-bottom:14px}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.badge3d{position:absolute;top:11px;left:12px;font-size:9px;letter-spacing:2px;color:#4fd1ff;
+  border:1px solid #1f3a63;border-radius:6px;padding:3px 7px;background:#0b0e14cc;z-index:3}
+.pills{position:absolute;bottom:11px;left:12px;right:12px;display:flex;gap:7px;flex-wrap:wrap;z-index:3}
+.pill{background:#0f1726cc;border:1px solid #223150;border-radius:8px;padding:6px 10px;
+  font-size:11px;color:#9fb4d6}
+.pill b{color:#4fd1ff;font-weight:700}
+.caliper{position:absolute;top:50%;right:18px;transform:translateY(-50%);z-index:3;
+  display:flex;align-items:center;gap:6px;color:#4fd1ff;font-size:12px;font-weight:600}
+.caliper .ar{display:flex;flex-direction:column;align-items:center;color:#4fd1ff}
+
+.swdlg{position:absolute;inset:14px;background:#f3f3f3;border-radius:8px;color:#1a1a1a;
+  border:1px solid #c8c8c8;box-shadow:0 10px 30px #000a;display:flex;flex-direction:column;
+  overflow:hidden;font-size:11px;z-index:2}
+.swdlg .ti{background:#fff;padding:7px 10px;font-size:11px;color:#333;border-bottom:1px solid #e2e2e2;
+  display:flex;align-items:center;gap:6px;font-weight:600}
+.swdlg .bd{padding:9px 11px;overflow:auto}
+.swdlg .warn{display:flex;gap:7px;font-weight:600;color:#222;margin-bottom:5px;line-height:1.45}
+.swdlg .warn .ic{color:#e3a008;font-size:15px;line-height:1}
+.swdlg .opt{display:flex;gap:7px;padding:7px 6px;border-radius:5px;align-items:flex-start;
+  color:#0a4ea8;margin-top:3px}
+.swdlg .opt .ar{color:#0a4ea8;font-weight:700}
+.swdlg .opt.hl{background:#dff3e4;color:#11602f;outline:1px solid #5fb37c}
+.swdlg .opt.hl .ar{color:#11602f}
+.swdlg .opt small{display:block;color:#6a6a6a;font-weight:400;margin-top:1px}
+
+.osvis{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:12px;z-index:2}
+.wlogo{display:grid;grid-template-columns:48px 48px;grid-template-rows:48px 48px;gap:6px}
+.wlogo span{background:#4fd1ff;border-radius:4px;box-shadow:0 0 18px #4fd1ff66}
+.osvis .cap{font-size:13px;color:#9fb4d6}.osvis .cap b{color:#4fd1ff}
+
+.cat{font-size:11px;color:#5d6b86;letter-spacing:1.5px;margin-bottom:6px;text-transform:uppercase}
+.qt{font-size:18px;font-weight:600;line-height:1.5;margin:0 0 14px}
+.opts{display:flex;flex-direction:column;gap:9px}
+.opt-btn{display:flex;align-items:center;gap:10px;cursor:pointer;text-align:left;
+  background:#0f1726;border:1px solid #223150;border-radius:12px;padding:13px 14px;
+  font-size:15px;color:#bcccea;font-family:inherit;transition:border-color .15s,background .15s}
+.opt-btn:active{transform:scale(.99)}
+.opt-btn .k{width:22px;height:22px;border-radius:6px;background:#1b2740;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:11px;color:#7c8db0;font-weight:700}
+.opt-btn.correct{background:#0e2a1d;border-color:#1f7a4d;color:#7df0b4}
+.opt-btn.correct .k{background:#1f7a4d;color:#eafff4}
+.opt-btn.wrong{background:#2a0e12;border-color:#7a1f2d;color:#ff9aa5}
+.opt-btn.wrong .k{background:#7a1f2d;color:#ffe9ec}
+.opt-btn.dim{opacity:.45}
+
+.exp{margin-top:14px;background:#0c1422;border:1px solid #223150;border-left:3px solid #4fd1ff;
+  border-radius:10px;padding:13px 15px;font-size:13px;color:#9fb4d6;line-height:1.7;
+  display:none;animation:rise .25s ease}
+.exp.show{display:block}
+.exp .h{color:#4fd1ff;font-weight:700;font-size:12px;letter-spacing:1px;margin-bottom:4px}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.nav{margin-top:16px;display:none}.nav.show{display:block}
+.nav .btn{width:100%}
+
+/* result */
+#result{justify-content:center;align-items:center;text-align:center;gap:4px}
+.rring{margin:10px 0 6px}
+.rscore{font-size:46px;font-weight:700;color:#4fd1ff;line-height:1}
+.rsub{font-size:14px;color:#9fb4d6;margin-top:4px}
+.rmsg{font-size:17px;font-weight:600;margin:12px 0 4px}
+.rbtns{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;justify-content:center}
+
+/* no-visual placeholder */
+.novis{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:50px;color:#1b2740;z-index:1}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <section id="start" class="screen active">
+    <div class="hero">
+      <svg width="100" height="136" viewBox="0 0 120 160" aria-hidden="true">
+        <polygon points="60,8 96,28 96,52 60,72 24,52 24,28" fill="#cdd6e6" stroke="#9fb0c8" stroke-width="2"/>
+        <polygon points="60,8 96,28 60,48 24,28" fill="#e6edf7"/>
+        <rect x="46" y="60" width="28" height="86" rx="4" fill="#b9c4d8"/>
+        <g stroke="#7c8db0" stroke-width="3">
+          <line x1="46" y1="72" x2="74" y2="78"/><line x1="46" y1="84" x2="74" y2="90"/>
+          <line x1="46" y1="96" x2="74" y2="102"/><line x1="46" y1="108" x2="74" y2="114"/>
+          <line x1="46" y1="120" x2="74" y2="126"/><line x1="46" y1="132" x2="74" y2="138"/>
+        </g>
+      </svg>
+    </div>
+    <h1 class="brand">復習<b>FORGE</b></h1>
+    <p class="tag">図面とネジを、3Dで体に叩き込む</p>
+    <div class="best">
+      <div class="b"><div class="l">BEST</div><div class="v" id="bestScore">–</div></div>
+      <div class="b"><div class="l">STREAK</div><div class="v" id="bestStreak">–</div></div>
+      <div class="b"><div class="l">全問題数</div><div class="v" id="totalQ">–</div></div>
+    </div>
+    <div class="stats-row" id="weekStats"></div>
+    <div class="modes" id="modeList"></div>
+    <p class="hint">問題は毎セッションで自動追加される。<br>3Dボルトは指でぐりぐり回せる。<br>記録はこの端末に残る（ネット不要）。</p>
+  </section>
+
+  <section id="quiz" class="screen">
+    <div class="topbar">
+      <div class="dots" id="dots"></div>
+      <span class="scorechip" id="scoreChip">0問正解</span>
+      <span class="streak" id="streakChip"></span>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div class="cat" id="cat"></div>
+    <h2 class="qt" id="qt"></h2>
+    <div class="opts" id="opts"></div>
+    <div class="exp" id="exp"></div>
+    <div class="nav" id="nav"><button class="btn" id="nextBtn" onclick="App.next()">次へ</button></div>
+  </section>
+
+  <section id="result" class="screen">
+    <div class="rring">
+      <svg width="130" height="130" viewBox="0 0 130 130">
+        <circle cx="65" cy="65" r="56" fill="none" stroke="#1b2740" stroke-width="10"/>
+        <circle id="rArc" cx="65" cy="65" r="56" fill="none" stroke="#4fd1ff" stroke-width="10"
+          stroke-linecap="round" stroke-dasharray="352" stroke-dashoffset="352"
+          transform="rotate(-90 65 65)"/>
+      </svg>
+    </div>
+    <div class="rscore" id="rScore">0 / 6</div>
+    <div class="rsub" id="rSub">0% 正解</div>
+    <div class="rmsg" id="rMsg"></div>
+    <div class="rbtns">
+      <button class="btn" onclick="App.start(App.lastMode)">もう1回</button>
+      <button class="btn ghost" onclick="App.home()">ホーム</button>
+    </div>
+  </section>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ===== question bank (inline fallback + external JSON merge) ===== */
+var ALL_QUESTIONS=[
+ {cat:"PC・基本",q:"君のPCのOS（基本ソフト）は？",opts:["Windows 10","Windows 11","Windows 12","macOS"],ans:1,visual:"os",exp:"ビルド番号は26200。Windows 12 は2025年5月時点では未発売だよ。",week:"2026-W26",date:"2026-06-26"},
+ {cat:"SolidWorks ダイアログ",q:"「開こうとしているドキュメントは、既に開いているものと同じ名前」と出たら？",opts:["除いて開く","キャンセル","このファイルをこのまま確定(A)","再起動する"],ans:2,visual:"dlg-same",exp:"サーバー上の部品と内部ID（識別番号）が不一致。「確定」でサーバー側を採用する。「除いて開く」を選ぶとその部品が欠けた状態になる。",week:"2026-W26",date:"2026-06-26"},
+ {cat:"SolidWorks ダイアログ",q:"「ファイルを見つけることができません」と出たら？",opts:["ファイルの参照","構成部品抑制(この1個)","すべての見つからない構成部品を抑制","キャンセル"],ans:2,visual:"dlg-missing",exp:"移動・削除された部品を全部まとめてスキップして開く。1個ずつ抑制すると何度もダイアログが出る。",week:"2026-W26",date:"2026-06-26"},
+ {cat:"SolidWorks ダイアログ",q:"「現在の断面平面位置で断面化できません」と出たら？",opts:["キャンセル","グラフィックのみの断面表示に変更","断面表示を編集","失敗した構成部品を断面表示から除外"],ans:3,visual:"dlg-section",exp:"さっき抑制した部品があるから断面が切れない→その部品だけ除外する。「グラフィックのみ」を選ぶと編集できない断面になる。",week:"2026-W26",date:"2026-06-26"},
+ {cat:"図面・ねじ",q:"下穴（タップ穴）8.5mm は M なに？",opts:["M8","M10","M12","M6"],ans:1,visual:"bolt",exp:"M10 並目の下穴は8.5mm。参考：M8→6.8mm／M12→10.2mm。",week:"2026-W26",date:"2026-06-26"},
+ {cat:"図面・ねじ",q:"M10 六角ボルト（並目）のピッチは？",opts:["1.0mm","1.25mm","1.5mm","1.75mm"],ans:2,visual:"pitch",exp:"並目＝1.5mm。細目1.25／極細目1.0。図面に指定が無ければ並目（1.5mm）。",week:"2026-W26",date:"2026-06-26"}
+];
+
+function getISOWeek(d){var t=new Date(d);t.setHours(0,0,0,0);t.setDate(t.getDate()+3-(t.getDay()+6)%7);
+  var w1=new Date(t.getFullYear(),0,4);return t.getFullYear()+'-W'+String(Math.round((t-w1)/864e5/7)+1).padStart(2,'0');}
+var THIS_WEEK=getISOWeek(new Date());
+
+function mergeExternal(ext){
+  var keys=new Set(ALL_QUESTIONS.map(function(q){return q.q;}));
+  ext.forEach(function(q){if(!keys.has(q.q)){ALL_QUESTIONS.push(q);keys.add(q.q);}});
+}
+
+function loadExternal(){
+  try{
+    var x=new XMLHttpRequest();
+    x.open('GET','forge-questions.json?t='+Date.now(),true);
+    x.onload=function(){if(x.status===200){try{mergeExternal(JSON.parse(x.responseText));}catch(e){}buildHome();}};
+    x.onerror=function(){buildHome();};
+    x.send();
+  }catch(e){buildHome();}
+}
+
+/* ===== helpers ===== */
+function getCats(){var s=new Set();ALL_QUESTIONS.forEach(function(q){s.add(q.cat);});return Array.from(s);}
+function getWeeks(){var s=new Set();ALL_QUESTIONS.forEach(function(q){if(q.week)s.add(q.week);});return Array.from(s).sort().reverse();}
+function filterQ(mode){
+  if(mode==='all') return ALL_QUESTIONS.slice();
+  if(mode==='week') return ALL_QUESTIONS.filter(function(q){return q.week===THIS_WEEK;});
+  if(mode.startsWith('w:')) return ALL_QUESTIONS.filter(function(q){return q.week===mode.slice(2);});
+  if(mode.startsWith('c:')) return ALL_QUESTIONS.filter(function(q){return q.cat===mode.slice(2);});
+  return ALL_QUESTIONS.slice();
+}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+
+/* ===== home screen ===== */
+function buildHome(){
+  document.getElementById('totalQ').textContent=ALL_QUESTIONS.length;
+  App.refreshBest();
+  var thisWeekQ=filterQ('week');
+  var ws=document.getElementById('weekStats');
+  ws.innerHTML='<span class="stat">今週 <b>'+thisWeekQ.length+'問</b></span>'+
+    '<span class="stat">累計 <b>'+ALL_QUESTIONS.length+'問</b></span>'+
+    '<span class="stat">カテゴリ <b>'+getCats().length+'種</b></span>';
+
+  var ml=document.getElementById('modeList');
+  var html='';
+  html+='<button class="mode-btn" onclick="App.start(\'all\')"><span class="ic">&#x1F4DA;</span><div><strong>全問チャレンジ</strong><div class="ct">全'+ALL_QUESTIONS.length+'問からランダム出題</div></div></button>';
+  if(thisWeekQ.length>0){
+    html+='<button class="mode-btn" onclick="App.start(\'week\')"><span class="ic">&#x1F4C5;</span><div><strong>今週の復習</strong><div class="ct">'+THIS_WEEK+' の '+thisWeekQ.length+'問</div></div></button>';
+  }
+  var cats=getCats();
+  cats.forEach(function(c){
+    var n=ALL_QUESTIONS.filter(function(q){return q.cat===c;}).length;
+    html+='<button class="mode-btn" onclick="App.start(\'c:'+c+'\')"><span class="ic">&#x2699;</span><div><strong>'+c+'</strong><div class="ct">'+n+'問</div></div></button>';
+  });
+  var weeks=getWeeks();
+  if(weeks.length>1){
+    weeks.forEach(function(w){
+      if(w===THIS_WEEK)return;
+      var n=ALL_QUESTIONS.filter(function(q){return q.week===w;}).length;
+      html+='<button class="mode-btn" onclick="App.start(\'w:'+w+'\')"><span class="ic">&#x1F5C2;</span><div><strong>'+w+'</strong><div class="ct">'+n+'問</div></div></button>';
+    });
+  }
+  ml.innerHTML=html;
+}
+
+/* ===== 3D bolt engine ===== */
+var TD={ready:false,renderer:null,scene:null,cam:null,grp:null,rings:[],ry:0,vel:0.012,drag:false,px:0,raf:null};
+function buildBolt(stage){
+ try{
+  if(!window.THREE) return false;
+  var cv=document.createElement('canvas');cv.id='boltCv';stage.appendChild(cv);
+  var W=stage.clientWidth||480,H=stage.clientHeight||236;
+  var r=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});
+  r.setPixelRatio(Math.min(window.devicePixelRatio,2));r.setSize(W,H,false);
+  var sc=new THREE.Scene();
+  var cam=new THREE.PerspectiveCamera(40,W/H,0.1,100);cam.position.set(0,0,9.2);
+  var grp=new THREE.Group();sc.add(grp);
+  var steel=new THREE.MeshStandardMaterial({color:0xcdd6e6,metalness:0.95,roughness:0.28});
+  var head=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.25,0.7,6),steel);head.position.y=2.15;grp.add(head);
+  var shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.62,4,40),steel);shaft.position.y=-0.1;grp.add(shaft);
+  TD.rings=[];
+  for(var i=0;i<16;i++){
+    var m=new THREE.MeshStandardMaterial({color:0x9fb0c8,metalness:0.9,roughness:0.35,emissive:0x000000});
+    var ring=new THREE.Mesh(new THREE.TorusGeometry(0.66,0.075,8,30),m);
+    ring.rotation.x=Math.PI/2;ring.position.y=1.55-i*0.22;grp.add(ring);TD.rings.push(ring);
+  }
+  var tip=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.32,0.5,40),steel);tip.position.y=-2.2;grp.add(tip);
+  sc.add(new THREE.AmbientLight(0x4a5a7a,0.7));
+  var d1=new THREE.DirectionalLight(0xffffff,0.9);d1.position.set(5,6,7);sc.add(d1);
+  var p1=new THREE.PointLight(0x4fd1ff,1.5,40);p1.position.set(-6,2,4);sc.add(p1);
+  var p2=new THREE.PointLight(0xff7ad0,0.8,40);p2.position.set(5,-4,3);sc.add(p2);
+  grp.rotation.z=0.18;
+  cv.style.cursor='grab';cv.style.touchAction='none';
+  cv.addEventListener('pointerdown',function(e){TD.drag=true;TD.px=e.clientX;cv.style.cursor='grabbing';});
+  window.addEventListener('pointerup',function(){TD.drag=false;if(cv)cv.style.cursor='grab';});
+  window.addEventListener('pointermove',function(e){if(TD.drag){TD.ry+=(e.clientX-TD.px)*0.01;TD.px=e.clientX;TD.vel=0.012;}});
+  TD.renderer=r;TD.scene=sc;TD.cam=cam;TD.grp=grp;TD.ready=true;
+  function loop(){TD.raf=requestAnimationFrame(loop);if(!TD.drag)TD.ry+=TD.vel;grp.rotation.y=TD.ry;r.render(sc,cam);}
+  loop();return true;
+ }catch(e){return false;}
+}
+function highlightPitch(on){
+ for(var i=0;i<TD.rings.length;i++){
+  var em=(on&&(i===7||i===8))?0x12506e:0x000000;
+  var col=(on&&(i===7||i===8))?0x4fd1ff:0x9fb0c8;
+  TD.rings[i].material.emissive.setHex(em);TD.rings[i].material.color.setHex(col);
+ }
+}
+function svgBoltFallback(stage){
+ stage.insertAdjacentHTML('beforeend',
+  '<div style="display:flex;align-items:center;justify-content:center;height:100%">'+
+  '<svg width="90" height="150" viewBox="0 0 120 160"><polygon points="60,8 96,28 96,52 60,72 24,52 24,28" fill="#cdd6e6"/>'+
+  '<rect x="46" y="60" width="28" height="86" rx="4" fill="#b9c4d8"/>'+
+  '<g stroke="#4fd1ff" stroke-width="3"><line x1="46" y1="74" x2="74" y2="80"/><line x1="46" y1="88" x2="74" y2="94"/>'+
+  '<line x1="46" y1="102" x2="74" y2="108"/><line x1="46" y1="116" x2="74" y2="122"/><line x1="46" y1="130" x2="74" y2="136"/></g></svg></div>');
+}
+
+function renderVisual(q){
+ var stage=document.getElementById('stage');
+ stage.innerHTML='';highlightPitch(false);
+ if(q.visual==='bolt'||q.visual==='pitch'){
+   var ok=buildBolt(stage);
+   if(!ok){svgBoltFallback(stage);}
+   stage.insertAdjacentHTML('beforeend','<div class="badge3d">3D</div>');
+   if(q.visual==='bolt'){
+     stage.insertAdjacentHTML('beforeend',
+      '<div class="pills"><span class="pill">下穴 <b>8.5</b></span>'+
+      '<span class="pill">ねじ <b>M10</b></span><span class="pill">ピッチ <b>1.5</b></span></div>');
+   }else{
+     if(ok)setTimeout(function(){highlightPitch(true);},120);
+     stage.insertAdjacentHTML('beforeend',
+      '<div class="caliper"><div class="ar">▲<div style="width:2px;height:30px;background:#4fd1ff"></div>▼</div>'+
+      '<span>ピッチ<br>1.5mm</span></div>');
+   }
+   return;
+ }
+ if(q.visual==='os'){
+   stage.innerHTML='<div class="osvis"><div class="wlogo"><span></span><span></span><span></span><span></span></div>'+
+     '<div class="cap">君のPC：<b>Windows 11</b> Pro</div></div>';
+   return;
+ }
+ if(q.visual&&q.visual.startsWith('dlg-')){
+   stage.innerHTML=swDialog(q.visual);return;
+ }
+ stage.innerHTML='<div class="novis">?</div>';
+}
+function swDialog(kind){
+ var head='<div class="ti">SOLIDWORKS</div>';
+ if(kind==='dlg-same'){
+   return '<div class="swdlg">'+head+'<div class="bd">'+
+    '<div class="warn"><span class="ic">&#x26A0;</span>開こうとしているドキュメントは、同じ名前のドキュメントを参照しています。</div>'+
+    '<div class="opt"><span class="ar">&rarr;</span>このドキュメントを除いて開く(O)</div>'+
+    '<div class="opt hl"><span class="ar">&rarr;</span><div>このファイルをこのまま確定(A)<small>正解</small></div></div>'+
+    '</div></div>';
+ }
+ if(kind==='dlg-missing'){
+   return '<div class="swdlg">'+head+'<div class="bd">'+
+    '<div class="warn"><span class="ic">&#x26A0;</span>ファイルを見つけることができません。</div>'+
+    '<div class="opt"><span class="ar">&rarr;</span>ファイルの参照</div>'+
+    '<div class="opt"><span class="ar">&rarr;</span>構成部品抑制(S)</div>'+
+    '<div class="opt hl"><span class="ar">&rarr;</span><div>すべての見つからない構成部品を抑制<small>正解</small></div></div>'+
+    '</div></div>';
+ }
+ return '<div class="swdlg">'+head+'<div class="bd">'+
+   '<div class="warn"><span class="ic">&#x26A0;</span>断面平面位置で断面化することができません。</div>'+
+   '<div class="opt hl"><span class="ar">&rarr;</span><div>失敗した構成部品を断面表示から除外<small>正解</small></div></div>'+
+   '<div class="opt"><span class="ar">&rarr;</span>グラフィックのみの断面表示に変更</div>'+
+   '<div class="opt"><span class="ar">&rarr;</span>断面表示を編集</div>'+
+   '</div></div>';
+}
+
+/* ===== App ===== */
+var App={
+ idx:0,score:0,streak:0,answered:false,pool:[],lastMode:'all',
+ best:+(localStorage.getItem('forge_best_score')||0),
+ bestStreak:+(localStorage.getItem('forge_best_streak')||0),
+ show:function(id){var s=document.querySelectorAll('.screen');for(var i=0;i<s.length;i++)s[i].classList.remove('active');
+   document.getElementById(id).classList.add('active');window.scrollTo(0,0);},
+ home:function(){buildHome();this.show('start');},
+ refreshBest:function(){document.getElementById('bestScore').textContent=this.best?this.best:'–';
+   document.getElementById('bestStreak').textContent=this.bestStreak||'–';},
+ start:function(mode){
+   mode=mode||'all';this.lastMode=mode;
+   this.pool=shuffle(filterQ(mode));
+   if(this.pool.length===0){alert('このモードには問題がありません');return;}
+   this.idx=0;this.score=0;this.streak=0;this.buildDots();this.show('quiz');this.render();
+ },
+ buildDots:function(){var d='';for(var i=0;i<this.pool.length;i++)d+='<span class="dot" id="dot'+i+'"></span>';
+   document.getElementById('dots').innerHTML=d;},
+ render:function(){
+   this.answered=false;
+   var q=this.pool[this.idx];
+   for(var i=0;i<this.pool.length;i++){var dot=document.getElementById('dot'+i);if(dot){dot.className='dot';if(i===this.idx)dot.classList.add('on');}}
+   document.getElementById('cat').textContent=q.cat;
+   document.getElementById('qt').textContent=(this.idx+1)+'/'+this.pool.length+' '+q.q;
+   document.getElementById('scoreChip').textContent=this.score+'問正解';
+   document.getElementById('streakChip').textContent=this.streak>0?('🔥'+this.streak):'';
+   var ob=document.getElementById('opts');ob.innerHTML='';
+   var keys=['A','B','C','D'];
+   for(var j=0;j<q.opts.length;j++){(function(jj){
+     var b=document.createElement('button');b.className='opt-btn';
+     b.innerHTML='<span class="k">'+keys[jj]+'</span>'+q.opts[jj];
+     b.onclick=function(){App.pick(jj);};ob.appendChild(b);
+   })(j);}
+   document.getElementById('exp').className='exp';
+   document.getElementById('nav').className='nav';
+   renderVisual(q);
+ },
+ pick:function(j){
+   if(this.answered)return;this.answered=true;
+   var q=this.pool[this.idx];var btns=document.querySelectorAll('#opts .opt-btn');
+   var correct=(j===q.ans);
+   for(var i=0;i<btns.length;i++){
+     if(i===q.ans)btns[i].classList.add('correct');
+     else if(i===j)btns[i].classList.add('wrong');
+     else btns[i].classList.add('dim');
+     btns[i].style.pointerEvents='none';
+   }
+   var dot=document.getElementById('dot'+this.idx);
+   if(correct){this.score++;this.streak++;dot.className='dot hit';}
+   else{this.streak=0;dot.className='dot miss';}
+   if(this.streak>this.bestStreak){this.bestStreak=this.streak;localStorage.setItem('forge_best_streak',this.bestStreak);}
+   document.getElementById('scoreChip').textContent=this.score+'問正解';
+   document.getElementById('streakChip').textContent=this.streak>0?('🔥'+this.streak):'';
+   var ex=document.getElementById('exp');
+   ex.innerHTML='<div class="h">'+(correct?'◎ 正解':'✕ 解説')+'</div>'+q.exp;
+   ex.className='exp show';
+   var nav=document.getElementById('nav');
+   document.getElementById('nextBtn').textContent=(this.idx===this.pool.length-1)?'結果を見る':'次へ';
+   nav.className='nav show';
+ },
+ next:function(){
+   if(TD.raf){cancelAnimationFrame(TD.raf);TD.raf=null;TD.ready=false;}
+   this.idx++;
+   if(this.idx>=this.pool.length)this.finish();else this.render();
+ },
+ finish:function(){
+   if(this.score>this.best){this.best=this.score;localStorage.setItem('forge_best_score',this.best);}
+   var n=this.pool.length,pct=Math.round(this.score/n*100);
+   document.getElementById('rScore').textContent=this.score+' / '+n;
+   document.getElementById('rSub').textContent=pct+'% 正解';
+   var msgs=["もう一回いこう","あと少し","いい感じ","ほぼ完璧","満点！"];
+   var mi=this.score<=1?0:this.score<=Math.floor(n*.4)?1:this.score<=Math.floor(n*.7)?2:this.score<n?3:4;
+   document.getElementById('rMsg').textContent=msgs[mi];
+   var arc=document.getElementById('rArc');var full=352;
+   arc.style.transition='none';arc.style.strokeDashoffset=full;
+   setTimeout(function(){arc.style.transition='stroke-dashoffset 1s ease';arc.style.strokeDashoffset=full-full*pct/100;},80);
+   this.refreshBest();this.show('result');
+ }
+};
+loadExternal();
+</script>
+</body>
+</html>
